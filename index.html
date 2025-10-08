@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>حاسبة خصومات الموظفين - جدول موحد</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f9;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #fff;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+            border-radius: 10px;
+        }
+        h2 {
+            text-align: center;
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+        }
+        th {
+            background-color: #007bff;
+            color: white;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        input[type="number"] {
+            width: 80px;
+            padding: 5px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            text-align: center;
+        }
+        .action-button {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .action-button:hover {
+            background-color: #1e7e34;
+        }
+        .result-cell {
+            font-weight: bold;
+            color: #333;
+            background-color: #e6f0ff;
+            min-width: 150px;
+        }
+        .net-income {
+            color: #28a745; /* أخضر لصافي الدخل */
+            font-size: 1.1em;
+            display: block;
+        }
+        .total-deduction {
+            color: #dc3545; /* أحمر لإجمالي الخصم */
+            font-size: 0.8em;
+            display: block;
+        }
+        .deduction-detail {
+            font-size: 0.75em;
+            color: #6c757d;
+            display: block;
+        }
+        .fixed-salary {
+            font-size: 0.9em;
+            color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>حاسبة خصومات الموظفين (جدول موحد)</h2>
+    <p style="text-align:center; color:#dc3545; font-weight:bold; font-size: 0.9em;">
+        🚨 **قاعدة الخصم**: يخصم $25\%$ من المردودية لكل اعتبار، بحد أقصى $100\%$.
+    </p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>الموظف</th>
+                <th>الدخل الأساسي (دج)</th>
+                <th>المردودية الإجمالية (دج)</th>
+                <th>قيمة خصم التأخير/س (دج)</th>
+                <th>دقائق التأخير (أدخل)</th>
+                <th>عدد الاعتبارات (أدخل)</th>
+                <th>الإجراء</th>
+                <th>صافي الدخل والخصومات (دج)</th>
+            </tr>
+        </thead>
+        <tbody id="employeesTableBody">
+            </tbody>
+    </table>
+
+</div>
+
+<script>
+    // قاعدة بيانات الموظفين - كل موظف مُفرد
+    const employeesData = [
+        { id: "ayman_saoud", name: "أيمن سعود", initialSalary: 34000, deductionPer60Min: 370, performanceBonus: 4000, performanceDeductionRate: 0.25 },
+        { id: "hamama_fouad", name: "حمامة فؤاد", initialSalary: 34000, deductionPer60Min: 370, performanceBonus: 4000, performanceDeductionRate: 0.25 },
+        { id: "nassim_selmani", name: "الأستاذ نسيم سلماني", initialSalary: 49000, deductionPer60Min: 355, performanceBonus: 2000, performanceDeductionRate: 0.25 },
+        { id: "ibrahim_louayel", name: "الأستاذ إبراهيم لوعيل", initialSalary: 45000, deductionPer60Min: 333, performanceBonus: 2000, performanceDeductionRate: 0.25 },
+        { id: "ahmad_hajj_ammar", name: "الأستاذ أحمد حاج عمار", initialSalary: 15000, deductionPer60Min: 325, performanceBonus: 1000, performanceDeductionRate: 0.25 },
+        { id: "bashir_wagadi", name: "الأستاذ بشير وقادي", initialSalary: 15000, deductionPer60Min: 325, performanceBonus: 1000, performanceDeductionRate: 0.25 },
+        { id: "ismail_douim", name: "الأستاذ إسماعيل دويم", initialSalary: 15000, deductionPer60Min: 325, performanceBonus: 1000, performanceDeductionRate: 0.25 },
+        { id: "mohamed_badida", name: "الأستاذ محمد بديدة", initialSalary: 15000, deductionPer60Min: 325, performanceBonus: 2000, performanceDeductionRate: 0.25 },
+        { id: "othman_abassi", name: "الأستاذ عثمان عباسي", initialSalary: 30000, deductionPer60Min: 210, performanceBonus: 5000, performanceDeductionRate: 0.25 }
+    ];
+
+    // دالة إنشاء صف لكل موظف في الجدول
+    function renderEmployeeTable() {
+        const tbody = document.getElementById('employeesTableBody');
+        tbody.innerHTML = ''; 
+        
+        employeesData.forEach(emp => {
+            const row = tbody.insertRow();
+            row.innerHTML = `
+                <td><strong>${emp.name}</strong></td>
+                <td class="fixed-salary">${emp.initialSalary.toFixed(2)}</td>
+                <td class="fixed-salary">${emp.performanceBonus.toFixed(2)}</td>
+                <td class="fixed-salary">${emp.deductionPer60Min.toFixed(2)}</td>
+                <td><input type="number" id="minutes_${emp.id}" value="0" min="0"></td>
+                <td><input type="number" id="considerations_${emp.id}" value="0" min="0"></td>
+                <td><button class="action-button" onclick="calculateDeductions('${emp.id}')">حساب</button></td>
+                <td class="result-cell" id="result_${emp.id}">0.00 دج</td>
+            `;
+        });
+    }
+
+    // دالة حساب الخصومات للموظف المحدد
+    function calculateDeductions(employeeId) {
+        const employee = employeesData.find(e => e.id === employeeId);
+        
+        // 1. الحصول على المدخلات
+        const delayMinutes = parseFloat(document.getElementById(`minutes_${employeeId}`).value);
+        const considerations = parseInt(document.getElementById(`considerations_${employeeId}`).value);
+        const resultCell = document.getElementById(`result_${employeeId}`);
+        
+        // التحقق من المدخلات
+        if (isNaN(delayMinutes) || delayMinutes < 0 || isNaN(considerations) || considerations < 0) {
+            resultCell.innerHTML = "خطأ في الإدخال";
+            resultCell.style.color = '#dc3545';
+            return;
+        }
+
+        // 2. حساب خصم التأخير الزمني (لكل 60 دقيقة)
+        const delayHours = delayMinutes / 60;
+        const salaryDeduction = delayHours * employee.deductionPer60Min;
+
+        // 3. حساب خصم المردودية (تراكمي ومحدود بـ 100%)
+        let performanceDeduction = 0;
+        
+        if (considerations > 0) {
+            // النسبة المئوية للخصم: 0.25 * عدد الاعتبارات
+            let deductionRate = employee.performanceDeductionRate * considerations; 
+            
+            // الحد الأقصى للخصم هو 100% (1.0)
+            if (deductionRate > 1.0) {
+                deductionRate = 1.0; 
+            }
+            
+            // قيمة الخصم من المردودية
+            performanceDeduction = employee.performanceBonus * deductionRate;
+        }
+        
+        // 4. حساب صافي الدخل
+        
+        const totalInitialIncome = employee.initialSalary + employee.performanceBonus;
+        const totalDeduction = salaryDeduction + performanceDeduction;
+        const netIncome = totalInitialIncome - totalDeduction;
+
+        // 5. عرض النتيجة
+        resultCell.style.color = '#333'; // إعادة اللون الأساسي للخلية
+        resultCell.innerHTML = `
+            <span class="net-income">${netIncome.toFixed(2)} دج</span>
+            <span class="total-deduction">خصم كلي: ${totalDeduction.toFixed(2)} دج</span>
+            <span class="deduction-detail">(تأخير: ${salaryDeduction.toFixed(2)} / مردودية: ${performanceDeduction.toFixed(2)})</span>
+        `;
+    }
+
+    // استدعاء دالة عرض الجدول عند تحميل الصفحة
+    window.onload = renderEmployeeTable;
+</script>
+
+</body>
+</html>
